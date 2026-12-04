@@ -1,4 +1,5 @@
-# Builds the images the profile README embeds (stats, top languages, contribution snake)
+# Builds the images the profile README embeds (stats, top languages, contribution snake),
+# each in a dark and a light version to match the visitor's GitHub theme,
 # and pushes them to the `output` branch. The README loads them from raw.githubusercontent.com,
 # so nothing depends on third-party card servers being up.
 name: profile-cards
@@ -25,22 +26,41 @@ jobs:
     permissions:
       contents: write # needed only to push the generated SVGs to the `output` branch
     env:
-      THEME: bg_color=0d1117&title_color=3dff9a&icon_color=3dff9a&text_color=c9d1d9&border_color=30363d&border_radius=6
+      DARK: bg_color=0c0a10&title_color=a98bea&icon_color=a98bea&text_color=eeebf4&border_color=262130&ring_color=a98bea&border_radius=10
+      LIGHT: bg_color=f7f5fb&title_color=5a2fb8&icon_color=6a3fb5&text_color=17121f&border_color=e3dcf2&ring_color=6a3fb5&border_radius=10
+      STATS: show_icons=true&rank_icon=github&locale=pt-br&custom_title=Estatísticas no GitHub
+      LANGS: layout=compact&langs_count=6&locale=pt-br&custom_title=Linguagens mais usadas
     steps:
-      - name: Stats card
+      - name: Stats card (dark)
         uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
         with:
           card: stats
-          options: username=${{ github.repository_owner }}&show_icons=true&rank_icon=github&custom_title=$ stats --user ${{ github.repository_owner }}&${{ env.THEME }}
-          path: dist/stats.svg
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.DARK }}
+          path: dist/stats-dark.svg
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Top languages card
+      - name: Stats card (light)
+        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        with:
+          card: stats
+          options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.LIGHT }}
+          path: dist/stats-light.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Top languages card (dark)
         uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
         with:
           card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&langs_count=6&custom_title=$ top --langs&${{ env.THEME }}
-          path: dist/top-langs.svg
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.DARK }}
+          path: dist/top-langs-dark.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Top languages card (light)
+        uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
+        with:
+          card: top-langs
+          options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.LIGHT }}
+          path: dist/top-langs-light.svg
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Contribution snake
@@ -48,8 +68,8 @@ jobs:
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            dist/snake-dark.svg?palette=github-dark&color_snake=#3dff9a&color_dots=#161b22,#0e4429,#006d32,#26a641,#3dff9a
-            dist/snake-light.svg?palette=github-light&color_snake=#1a7f37
+            dist/snake-dark.svg?palette=github-dark&color_snake=#a98bea&color_dots=#16131c,#2b2142,#45307a,#6a3fb5,#a98bea
+            dist/snake-light.svg?palette=github-light&color_snake=#6a3fb5&color_dots=#ebe7f3,#d9ccff,#b9a0ff,#8d5cf6,#5a2fb8
 
       - name: Push to the output branch
         uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5.0.0
