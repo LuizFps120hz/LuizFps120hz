@@ -1,0 +1,146 @@
+<!doctype html>
+<!--
+  Gera os banners do README (assets/banner-dark.png e assets/banner-light.png).
+  Mesmo visual do portfólio: nome em Bricolage Grotesque e o planeta de partículas.
+  Uso: google-chrome --headless=new --hide-scrollbars --window-size=1600,600 \
+         --screenshot=../assets/banner-dark.png "file://$PWD/banner.html?theme=dark"
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Bricolage';
+        src: url('bricolage.woff2') format('woff2');
+        font-weight: 200 800;
+      }
+      :root {
+        --bg: #0c0a10;
+        --ink: #eeebf4;
+        --muted: #9a94ad;
+      }
+      .light {
+        --bg: #f7f5fb;
+        --ink: #17121f;
+        --muted: #6b6480;
+      }
+      * { margin: 0; box-sizing: border-box; }
+      html, body { width: 1600px; height: 600px; overflow: hidden; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: 'Bricolage', sans-serif;
+        position: relative;
+      }
+      canvas { position: absolute; inset: 0; }
+      .glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(560px 420px at 76% 50%, rgba(106, 63, 181, 0.24), transparent 70%);
+      }
+      .light .glow { background: radial-gradient(560px 420px at 76% 50%, rgba(141, 92, 246, 0.12), transparent 70%); }
+      h1 {
+        position: absolute;
+        left: 72px;
+        top: 64px;
+        font-size: 184px;
+        line-height: 0.84;
+        letter-spacing: -0.06em;
+        font-weight: 650;
+        font-variation-settings: 'opsz' 96;
+      }
+      .tag, .role {
+        position: absolute;
+        left: 78px;
+        font-size: 30px;
+        line-height: 1.25;
+      }
+      .tag { top: 448px; }
+      .role { top: 496px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="glow"></div>
+    <canvas id="c" width="1600" height="600"></canvas>
+    <h1>Luiz<br />Felipe</h1>
+    <p class="tag">Crio software e levo até o lançamento.</p>
+    <p class="role">Desenvolvedor de software, Brasil</p>
+    <script>
+      const light = new URLSearchParams(location.search).get('theme') === 'light';
+      if (light) document.documentElement.classList.add('light');
+
+      function rng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s + 0x6d2b79f5) >>> 0;
+          let t = s;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const r = rng(1);
+      const gauss = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r());
+
+      // same orb as the site (src/scripts/particles.ts)
+      const n = 26000;
+      const pts = [];
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      const shell = Math.floor(n * 0.82);
+      for (let i = 0; i < n; i++) {
+        let x, y, z;
+        if (i < shell) {
+          const yy = 1 - (i / (shell - 1)) * 2;
+          const rad = Math.sqrt(1 - yy * yy);
+          const th = golden * i;
+          const lat = Math.asin(yy);
+          const R = 1.7 + 0.045 * Math.sin(lat * 14 + Math.cos(th * 3) * 1.5) + gauss() * 0.015;
+          x = Math.cos(th) * rad * R; y = yy * R; z = Math.sin(th) * rad * R;
+        } else if (r() < 0.6) {
+          const a = r() * Math.PI * 2, R = 2.45 + gauss() * 0.07;
+          x = Math.cos(a) * R; y = gauss() * 0.03; z = Math.sin(a) * R;
+          const t = 0.42, yy = y * Math.cos(t) - z * Math.sin(t);
+          z = y * Math.sin(t) + z * Math.cos(t); y = yy;
+        } else {
+          const u = r() * 2 - 1, a = r() * Math.PI * 2, R = 2.2 + r() * 1.4, s = Math.sqrt(1 - u * u);
+          x = s * Math.cos(a) * R; y = u * R; z = s * Math.sin(a) * R;
+        }
+        pts.push([x, y, z, r(), r()]);
+      }
+
+      const ctx = document.getElementById('c').getContext('2d');
+      const cx = 1210, cy = 300, scale = 86;
+      const rx = 0.15, ry = 0.6;
+      const darkCols = ['#b9a0ff', '#8d5cf6', '#f3eeff', '#7cc4ff'];
+      const lightCols = ['#7b4fe0', '#5a2fb8', '#9d7cf0', '#3b7fd1'];
+      const cols = light ? lightCols : darkCols;
+      const weights = [0.4, 0.26, 0.24, 0.1];
+      ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+
+      const proj = pts
+        .map(([x, y, z, a, b]) => {
+          // rotate around y then x
+          let x1 = x * Math.cos(ry) + z * Math.sin(ry);
+          let z1 = -x * Math.sin(ry) + z * Math.cos(ry);
+          let y1 = y * Math.cos(rx) - z1 * Math.sin(rx);
+          let z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+          const persp = 11 / (11 - z2);
+          return { sx: cx + x1 * scale * persp, sy: cy - y1 * scale * persp, z: z2, a, b, persp };
+        })
+        .sort((p, q) => p.z - q.z);
+
+      for (const p of proj) {
+        let w = p.b, k = 0;
+        while (k < 3 && (w -= weights[k]) > 0) k++;
+        const big = p.a > 0.985 ? 2.4 : 1;
+        const size = (0.55 + p.a * 0.8) * big * p.persp;
+        const depth = (p.z + 3) / 6; // 0 back, 1 front
+        ctx.globalAlpha = light ? 0.18 + depth * 0.4 : 0.1 + depth * 0.32;
+        ctx.fillStyle = cols[k];
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    </script>
+  </body>
+</html>
