@@ -2,15 +2,18 @@
 # each in a dark and a light version to match the visitor's GitHub theme,
 # and pushes them to the `output` branch. The README loads them from raw.githubusercontent.com,
 # so nothing depends on third-party card servers being up.
+#
+# Optional secret: add `STATS_TOKEN` (PAT with `repo` and `read:user` scopes) in repository
+# Actions secrets so private repositories (like Rust desktop projects) are included in
+# stats, top languages, and private contributions.
 name: profile-cards
 
 on:
   schedule:
-    - cron: "17 3 * * *" # once a day, 03:17 UTC
+    - cron: "17 */6 * * *" # every 6 hours
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/profile-cards.yml]
 
 permissions:
   contents: read
@@ -28,7 +31,7 @@ jobs:
     env:
       DARK: bg_color=0c0a10&title_color=a98bea&icon_color=a98bea&text_color=eeebf4&border_color=262130&ring_color=a98bea&border_radius=10
       LIGHT: bg_color=f7f5fb&title_color=5a2fb8&icon_color=6a3fb5&text_color=17121f&border_color=e3dcf2&ring_color=6a3fb5&border_radius=10
-      STATS: show_icons=true&rank_icon=github&locale=pt-br&custom_title=Estatísticas no GitHub
+      STATS: show_icons=true&rank_icon=github&include_all_commits=true&locale=pt-br&custom_title=Estatísticas no GitHub
       LANGS: layout=compact&langs_count=6&locale=pt-br&custom_title=Linguagens mais usadas
     steps:
       - name: Stats card (dark)
@@ -37,7 +40,8 @@ jobs:
           card: stats
           options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.DARK }}
           path: dist/stats-dark.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
 
       - name: Stats card (light)
         uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
@@ -45,7 +49,8 @@ jobs:
           card: stats
           options: username=${{ github.repository_owner }}&${{ env.STATS }}&${{ env.LIGHT }}
           path: dist/stats-light.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
 
       - name: Top languages card (dark)
         uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
@@ -53,7 +58,8 @@ jobs:
           card: top-langs
           options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.DARK }}
           path: dist/top-langs-dark.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
 
       - name: Top languages card (light)
         uses: stats-organization/github-readme-stats-action@2c498845f71017821efaad14293ebc736156ef21 # v2.1.0
@@ -61,12 +67,14 @@ jobs:
           card: top-langs
           options: username=${{ github.repository_owner }}&${{ env.LANGS }}&${{ env.LIGHT }}
           path: dist/top-langs-light.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          fail_on_error: "true"
 
       - name: Contribution snake
         uses: Platane/snk@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
         with:
           github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           outputs: |
             dist/snake-dark.svg?palette=github-dark&color_snake=#a98bea&color_dots=#16131c,#2b2142,#45307a,#6a3fb5,#a98bea
             dist/snake-light.svg?palette=github-light&color_snake=#6a3fb5&color_dots=#ebe7f3,#d9ccff,#b9a0ff,#8d5cf6,#5a2fb8
